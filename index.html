@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eolo e Odisseo — Traduzione Parallela & Note Grammaticali</title>
+    <!-- Libreria SheetJS per esportazione diretta in formato Excel (.xlsx) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Gentium Plus per Greco Politonico e Inter per interfaccia UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        greek: ['"Gentium Plus"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Palette editoriale classica (pergamena calda, inchiostro scuro, accenti terracotta e blu ellenico) */
+        body {
+            background-color: #faf6ee;
+            color: #1c1917;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .greek-text {
+            font-family: 'Gentium Plus', Georgia, serif;
+            letter-spacing: 0.015em;
+            line-height: 1.75;
+        }
+
+        /* Scala tipografica dinamica controllata da A- / A+ */
+        .font-scale-sm .greek-text { font-size: 1.125rem; } /* 18px */
+        .font-scale-md .greek-text { font-size: 1.3125rem; } /* 21px */
+        .font-scale-lg .greek-text { font-size: 1.5625rem; } /* 25px */
+
+        .font-scale-sm .ita-text { font-size: 0.9375rem; line-height: 1.6; }
+        .font-scale-md .ita-text { font-size: 1.0625rem; line-height: 1.65; }
+        .font-scale-lg .ita-text { font-size: 1.2rem; line-height: 1.7; }
+
+        /* Stile dei termini annotati cliccabili nel testo greco */
+        .annotated-token {
+            cursor: pointer;
+            border-radius: 0.35rem;
+            padding: 0.05rem 0.25rem;
+            margin: 0 0.05rem;
+            transition: all 0.18s ease;
+            display: inline;
+        }
+
+        .highlights-enabled .annotated-token {
+            background-color: rgba(217, 119, 6, 0.11);
+            border-bottom: 2px dotted #b45309;
+        }
+
+        .highlights-enabled .annotated-token:hover,
+        .highlights-enabled .annotated-token:active {
+            background-color: rgba(180, 83, 9, 0.24);
+            color: #7c2d12;
+        }
+
+        .annotated-token.token-active {
+            background-color: #9a3412 !important;
+            color: #fffbeb !important;
+            border-bottom: 2px solid #7c2d12 !important;
+            box-shadow: 0 2px 6px rgba(154, 52, 18, 0.28);
+        }
+
+        /* Effetto velo per modalità auto-verifica / ripasso */
+        .translation-blurred {
+            filter: blur(6px);
+            user-select: none;
+            opacity: 0.45;
+            transition: all 0.25s ease;
+        }
+
+        .translation-revealed {
+            filter: blur(0);
+            user-select: text;
+            opacity: 1;
+            transition: all 0.25s ease;
+        }
+
+        /* Nascondi scrollbar orizzontali su pillole di filtro */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Animazione Bottom-Sheet su mobile */
+        @keyframes slideUpSheet {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .sheet-animate {
+            animation: slideUpSheet 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col font-scale-md highlights-enabled selection:bg-amber-200 selection:text-amber-950">
+
+    <!-- BARRA SUPERIORE COMPATTA MOBILE-FIRST -->
+    <header class="sticky top-0 z-30 bg-[#fffdf9]/95 backdrop-blur-md border-b border-stone-200/90 shadow-sm">
+        <div class="max-w-5xl mx-auto px-3.5 sm:px-6 py-2.5">
+            
+            <!-- Riga 1: Titolo + Selettore dimensione testo (Piccolo, Medio, Grande) -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-xl bg-[#9a3412] text-amber-50 font-greek font-bold text-xl flex items-center justify-center shrink-0 shadow-sm">Α</span>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-lg font-bold text-stone-900 truncate leading-tight">Eolo e Odisseo</h1>
+                        <p class="text-[11px] text-stone-500 truncate hidden sm:block">Traduzione parallela e analisi grammaticale interattiva</p>
+                    </div>
+                </div>
+
+                <!-- Controlli Dimensione Testo (Piccolo / Medio / Grande) -->
+                <div class="inline-flex items-center rounded-xl bg-[#f3ede2] p-1 border border-stone-300/80 shrink-0" role="group" aria-label="Dimensione testo">
+                    <button id="btn-font-sm" onclick="setFontSize('sm')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition-all" title="Testo Piccolo">A-</button>
+                    <button id="btn-font-md" onclick="setFontSize('md')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-stone-900 shadow-sm transition-all" title="Testo Medio">A</button>
+                    <button id="btn-font-lg" onclick="setFontSize('lg')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition-all" title="Testo Grande">A+</button>
+                </div>
+            </div>
+
+            <!-- Riga 2: Interruttori rapidi (Modalità Ripasso Traduzione + Evidenziazione Note + Registro Accessi) -->
+            <div class="flex items-center gap-2 mt-2.5 pt-2 border-t border-stone-200/70 overflow-x-auto no-scrollbar">
+                <!-- Toggle Nascondi/Mostra Traduzioni (Modalità Ripasso) -->
+                <button id="btn-toggle-review" onclick="toggleReviewMode()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 shrink-0 bg-white text-stone-800 border-stone-300 hover:bg-amber-50">
+                    <svg id="icon-eye-open" class="w-4 h-4 text-[#1e3a8a]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <svg id="icon-eye-closed" class="w-4 h-4 text-[#9a3412] hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+                    <span id="label-review-mode">Modalità Ripasso: OFF</span>
+                </button>
+
+                <!-- Toggle Evidenziazione Termini Annotati -->
+                <button id="btn-toggle-highlights" onclick="toggleHighlights()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 shrink-0 bg-amber-100/80 text-amber-950 border-amber-300">
+                    <span class="w-2 h-2 rounded-full bg-[#b45309]"></span>
+                    <span id="label-highlights">Note nel testo: ON</span>
+                </button>
+
+                <!-- Bottone Registro Accessi & Esporta Excel -->
+                <button id="btn-open-access-log" onclick="openAccessModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 shrink-0 bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100">
+                    <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <span>Accessi (<span id="access-count-badge">0</span>)</span>
+                </button>
+
+                <!-- Bottone Indice Costruzioni Sintattiche -->
+                <button id="btn-toggle-constructions" onclick="toggleConstructionsDrawer()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 shrink-0 bg-[#f0f5fc] text-[#1e3a8a] border-blue-200 hover:bg-blue-100/70">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    <span>Costruzioni Chiave</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENUTO PRINCIPALE -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4">
+
+        <!-- ARGOMENTO / INTRODUZIONE DEL BRANO -->
+        <section class="bg-[#fffdf9] rounded-2xl p-4 sm:p-5 border border-stone-200/90 shadow-sm">
+            <div class="flex items-start gap-3">
+                <div class="w-1 self-stretch rounded-full bg-[#9a3412] shrink-0"></div>
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#9a3412] block mb-0.5">Argomento del brano</span>
+                    <p class="text-sm sm:text-base text-stone-700 leading-relaxed">
+                        Odisseo ottiene l'aiuto del re dei venti Eolo per ritornare in patria; ma l'improvvida curiosità dei suoi compagni renderà tutto vano.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- INDICE RAPIDO DELLE COSTRUZIONI SINTATTICHE (A SCOMPARSA) -->
+        <section id="constructions-drawer" class="hidden bg-[#f4f8fd] rounded-2xl p-4 border border-blue-200/90 shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+                <div>
+                    <h2 class="text-sm font-bold text-[#1e3a8a]">Indice delle Costruzioni Sintattiche Chiave</h2>
+                    <p class="text-xs text-stone-600">Tocca un costrutto per filtrare i periodi in cui compare</p>
+                </div>
+                <button onclick="toggleConstructionsDrawer(false)" class="text-xs font-semibold text-stone-500 hover:text-stone-900 px-2.5 py-1 rounded-lg hover:bg-blue-100/60">Chiudi ✕</button>
+            </div>
+            <div id="constructions-pills" class="flex flex-wrap gap-2">
+                <!-- Popolato dinamicamente -->
+            </div>
+        </section>
+
+        <!-- BARRA DI FILTRO PER PERIODO (TUTTI O SINGOLO PERIODO 1-6) -->
+        <nav aria-label="Filtro periodi" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button id="filter-period-all" onclick="setPeriodFilter('all')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-[#9a3412] text-amber-50 shadow-sm">
+                Tutti i 6 Periodi
+            </button>
+            <div id="period-filter-buttons" class="flex items-center gap-1.5">
+                <!-- Popolato dinamicamente (Periodo 1..6) -->
+            </div>
+        </nav>
+
+        <!-- BANNER FILTRO ATTIVO (Visibile quando è attivo un filtro costrutto o periodo) -->
+        <div id="active-filter-banner" class="hidden bg-amber-100/80 border border-amber-300 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+            <span id="active-filter-text" class="font-semibold text-amber-950"></span>
+            <button onclick="resetAllFilters()" class="px-2.5 py-1 rounded-lg bg-white text-amber-950 font-bold border border-amber-300 hover:bg-amber-50 shrink-0">Mostra tutti</button>
+        </div>
+
+        <!-- LISTA DELLE SCHEDE PERIODO (1-6) -->
+        <div id="periods-container" class="space-y-4 sm:space-y-5">
+            <!-- Popolato dinamicamente -->
+        </div>
+
+    </main>
+
+    <!-- FOOTER CON AZIONI RAPIDE -->
+    <footer class="bg-[#f3ede2] border-t border-stone-200/90 mt-8 py-5 px-4 text-center text-xs text-stone-600">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p>Tocca qualsiasi termine sottolineato nel testo greco per aprire la scheda grammaticale.</p>
+            <button onclick="copyFullTextAndTranslation()" class="px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:bg-amber-50 text-stone-800 font-semibold shadow-sm transition-all inline-flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-[#9a3412]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                <span>Copia tutto il brano e la traduzione</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- BOTTOM-SHEET / DRAWER MODALE PER ANALISI GRAMMATICALE DEL TERMINE SELEZIONATO -->
+    <div id="grammar-sheet-backdrop" onclick="closeGrammarSheet()" class="fixed inset-0 bg-stone-900/45 backdrop-blur-[1px] z-40 hidden transition-opacity"></div>
+    <aside id="grammar-sheet" class="fixed inset-x-0 bottom-0 sm:inset-auto sm:right-6 sm:bottom-6 sm:w-[430px] max-h-[84vh] bg-[#fffdf9] rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-300 shadow-2xl z-50 hidden flex-col overflow-hidden sheet-animate">
+        <!-- Maniglia touch su mobile -->
+        <div class="w-12 h-1.5 bg-stone-300 rounded-full mx-auto mt-2.5 mb-1 sm:hidden"></div>
+        
+        <div class="px-5 py-3.5 border-b border-stone-200 bg-[#f6f0e4] flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span id="sheet-period-badge" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#9a3412] text-amber-50">Periodo 1</span>
+                <span id="sheet-category-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-100 text-[#1e3a8a]">Morfologia & Sintassi</span>
+            </div>
+            <button onclick="closeGrammarSheet()" class="w-8 h-8 rounded-full bg-white/80 hover:bg-white text-stone-600 hover:text-stone-900 flex items-center justify-center font-bold border border-stone-200 transition-colors" aria-label="Chiudi scheda">✕</button>
+        </div>
+
+        <div id="grammar-sheet-body" class="p-5 overflow-y-auto space-y-4">
+            <!-- Popolato dinamicamente al click su un termine greco o su una nota -->
+        </div>
+    </aside>
+
+    <!-- MODALE REGISTRAZIONE ACCESSO (NOME E COGNOME) -->
+    <div id="access-gate-modal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#fffdf9] w-full max-w-md rounded-2xl border border-stone-300 shadow-2xl overflow-hidden sheet-animate">
+            <div class="px-5 py-4 bg-[#f6f0e4] border-b border-stone-200 flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-[#9a3412] text-amber-50 font-greek font-bold text-xl flex items-center justify-center shrink-0">Α</span>
+                <div>
+                    <h2 class="text-base font-bold text-stone-900">Registrazione Accesso</h2>
+                    <p class="text-xs text-stone-600">Inserisci nome e cognome per accedere ai contenuti</p>
+                </div>
+            </div>
+            <form id="access-login-form" onsubmit="handleAccessSubmit(event)" class="p-5 space-y-4">
+                <div>
+                    <label for="input-nome" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Nome *</label>
+                    <input id="input-nome" type="text" required placeholder="Es. Marco" autocomplete="given-name"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#9a3412] focus:border-transparent">
+                </div>
+                <div>
+                    <label for="input-cognome" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Cognome *</label>
+                    <input id="input-cognome" type="text" required placeholder="Es. Bianchi" autocomplete="family-name"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#9a3412] focus:border-transparent">
+                </div>
+                <div class="pt-1 flex items-center justify-end gap-2">
+                    <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#9a3412] hover:bg-[#7c2d12] text-amber-50 font-bold text-sm shadow-sm transition-colors">
+                        Registra accesso ed entra
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE GESTIONE REGISTRO ACCESSI & ESPORTAZIONE EXCEL -->
+    <div id="access-log-modal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#fffdf9] w-full max-w-2xl max-h-[85vh] rounded-2xl border border-stone-300 shadow-2xl flex flex-col overflow-hidden sheet-animate">
+            <div class="px-5 py-3.5 bg-[#f6f0e4] border-b border-stone-200 flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-stone-900">Registro Accessi al Sito</h2>
+                    <p class="text-xs text-stone-600" id="current-user-banner">Nessun utente attivo</p>
+                </div>
+                <button onclick="closeAccessModal()" class="w-8 h-8 rounded-full bg-white hover:bg-stone-100 text-stone-600 font-bold border border-stone-200 flex items-center justify-center">✕</button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/80 border border-emerald-200 p-3 rounded-xl">
+                    <div class="text-xs text-emerald-950">
+                        <span class="font-bold">Esportazione Excel (.xlsx):</span> scarica il foglio aggiornato con tutti gli accessi registrati.
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="switchUserPrompt()" class="px-3 py-1.5 rounded-lg bg-white text-stone-800 border border-stone-300 hover:bg-stone-50 text-xs font-semibold">
+                            + Nuovo Accesso
+                        </button>
+                        <button onclick="exportAccessLogToExcel()" class="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            Scarica Excel (.xlsx)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="border border-stone-200 rounded-xl overflow-hidden">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-[#7c2d12] text-white">
+                                <th class="py-2.5 px-3 font-bold">#</th>
+                                <th class="py-2.5 px-3 font-bold">Nome</th>
+                                <th class="py-2.5 px-3 font-bold">Cognome</th>
+                                <th class="py-2.5 px-3 font-bold">Data</th>
+                                <th class="py-2.5 px-3 font-bold">Ora</th>
+                            </tr>
+                        </thead>
+                        <tbody id="access-log-tbody" class="divide-y divide-stone-200 bg-white">
+                            <!-- Popolato dinamicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="px-5 py-3 bg-[#f6f0e4] border-t border-stone-200 flex items-center justify-between">
+                <div id="clear-confirm-container" class="flex items-center gap-2">
+                    <button id="btn-clear-init" onclick="askClearConfirmation()" class="text-xs font-semibold text-red-700 hover:underline">Svuota registro locale</button>
+                    <div id="btn-clear-confirm-group" class="hidden items-center gap-2">
+                        <span class="text-xs text-red-800 font-medium">Confermi?</span>
+                        <button onclick="clearAccessLogsConfirmed()" class="px-2.5 py-1 rounded-lg bg-red-700 text-white text-xs font-bold hover:bg-red-800">Sì, svuota</button>
+                        <button onclick="cancelClearConfirmation()" class="px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-stone-700 text-xs font-semibold hover:bg-stone-50">Annulla</button>
+                    </div>
+                </div>
+                <button onclick="closeAccessModal()" class="px-4 py-1.5 rounded-xl bg-stone-800 text-white text-xs font-semibold">Chiudi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICA COPIA -->
+    <div id="toast-notification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-stone-900 text-amber-50 text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+        Testo copiato negli appunti!
+    </div>
+
+    <script>
+        /**
+         * DATABASE COMPLETO DEI 6 PERIODI DI "EOLO E ODISSEO"
+         */
+        const periodsData = [
+            {
+                id: 1,
+                title: 'Periodo 1',
+                subtitle: 'Arrivo all’isola Eolia',
+                constructions: ['Attrazione del relativo', 'Proposizione relativa'],
+                segments: [
+                    { text: 'Ὀδυσσεὺς ' },
+                    { text: 'προῄει', noteId: 'p1_n1' },
+                    { text: ' ναυσὶν ' },
+                    { text: 'αἷς εἶχεν', noteId: 'p1_n2' },
+                    { text: ' καὶ ' },
+                    { text: 'παρεγίγνετο', noteId: 'p1_n3' },
+                    { text: ' εἰς Αἰολίαν νῆσον, ' },
+                    { text: 'ἧς', noteId: 'p1_n4' },
+                    { text: ' ὁ βασιλεὺς ἦν Αἴολος.' }
+                ],
+                translation: 'Odisseo procedeva con le navi che aveva e giungeva all’isola Eolia, il cui re era Eolo.',
+                notes: [
+                    {
+                        id: 'p1_n1',
+                        greek: 'προῄει',
+                        category: 'Verbo',
+                        paradigm: 'πρόειμι (πρό + εἶμι, "andare avanti, procedere")',
+                        morphology: 'Imperfetto indicativo attivo, 3ª persona singolare.',
+                        syntax: 'Predicato verbale della proposizione principale.'
+                    },
+                    {
+                        id: 'p1_n2',
+                        greek: 'αἷς εἶχεν',
+                        category: 'Attrazione del relativo',
+                        paradigm: 'ὅς, ἥ, ὅ (pron. rel.) + ἔχω ("avere")',
+                        morphology: 'αἷς: dativo femminile plurale; εἶχεν: imperfetto indicativo attivo, 3ª pers. sing.',
+                        syntax: '<strong>Attrazione diretta del relativo (&gt; ἅς εἶχεν):</strong> il pronome relativo, che logicamente dovrebbe essere in accusativo oggetto (<em>ἅς</em>), viene attratto nel caso dativo dal suo antecedente <em>ναυσίν</em> («con le navi che aveva»).'
+                    },
+                    {
+                        id: 'p1_n3',
+                        greek: 'παρεγίγνετο',
+                        category: 'Verbo',
+                        paradigm: 'παραγίγνομαι ("giungere, arrivare")',
+                        morphology: 'Imperfetto indicativo medio-passivo, 3ª persona singolare.',
+                        syntax: 'Predicato verbale della proposizione coordinata alla principale (introdotta da <em>καί</em>).'
+                    },
+                    {
+                        id: 'p1_n4',
+                        greek: 'ἧς',
+                        category: 'Proposizione relativa',
+                        paradigm: 'ὅς, ἥ, ὅ (pronome relativo)',
+                        morphology: 'Genitivo femminile singolare, riferito a <em>νῆσον</em> («dell’isola / il cui»).',
+                        syntax: 'Introduce una proposizione subordinata relativa propria (<em>ἧς ὁ βασιλεὺς ἦν Αἴολος</em>).'
+                    }
+                ]
+            },
+            {
+                id: 2,
+                title: 'Periodo 2',
+                subtitle: 'Il potere di Eolo sui venti',
+                constructions: ['Locuzione οἷός τε εἰμί', 'Correlative καί... καί'],
+                segments: [
+                    { text: 'Οὗτος ' },
+                    { text: 'οἷός τε ἦν', noteId: 'p2_n1' },
+                    { text: ' τοὺς ἀνέμους ' },
+                    { text: 'καὶ παύειν καὶ προΐεσθαι', noteId: 'p2_n2' },
+                    { text: '.' }
+                ],
+                translation: 'Costui era in grado sia di trattenere sia di liberare i venti.',
+                notes: [
+                    {
+                        id: 'p2_n1',
+                        greek: 'οἷός τε ἦν',
+                        category: 'Locuzione idiomatica',
+                        paradigm: 'οἷός τε εἰμί + infinito ("essere capace / in grado di")',
+                        morphology: 'οἷος (nominativo maschile singolare concordato con Οὗτος) + ἦν (imperfetto indicativo di εἰμί, 3ª pers. sing.).',
+                        syntax: 'Va distinta dalla forma impersonale <em>οἷόν τε ἐστί</em> («è possibile»). Qui regge i due infiniti <em>παύειν</em> e <em>προΐεσθαι</em>.'
+                    },
+                    {
+                        id: 'p2_n2',
+                        greek: 'καὶ παύειν καὶ προΐεσθαι',
+                        category: 'Infiniti & Correlazione',
+                        paradigm: 'παύω ("fermare, trattenere") / προΐημι ("lasciar andare, liberare")',
+                        morphology: 'παύειν: infinito presente attivo; προΐεσθαι: infinito presente medio.',
+                        syntax: '<strong>καὶ ... καί</strong>: congiunzioni correlative («sia ... sia»). Entrambi gli infiniti completano il senso di <em>οἷός τε ἦν</em> e reggono l’oggetto anticipato <em>τοὺς ἀνέμους</em>.'
+                    }
+                ]
+            },
+            {
+                id: 3,
+                title: 'Periodo 3',
+                subtitle: 'Il dono dell’otre e i venti favorevoli',
+                constructions: ['Nesso relativo', 'Presente storico', 'Proposizione relativa', 'Comparativo in -τερος', 'Ottativo obliquo (Finale)'],
+                segments: [
+                    { text: '' },
+                    { text: 'Ὃς', noteId: 'p3_n1' },
+                    { text: ' ' },
+                    { text: 'ξενίζει', noteId: 'p3_n2' },
+                    { text: ' Ὀδυσσέα καὶ ' },
+                    { text: 'δίδωσιν', noteId: 'p3_n2' },
+                    { text: ' αὐτῷ ἀσκὸν βόειον, ' },
+                    { text: 'ἐν ᾧ', noteId: 'p3_n3' },
+                    { text: ' ' },
+                    { text: 'κατέδεε', noteId: 'p3_n4' },
+                    { text: ' τοὺς ἀνέμους· ὁ δὲ θεὸς τοὺς ἀνέμους ' },
+                    { text: 'ὑπεδείκνυ', noteId: 'p3_n4' },
+                    { text: ', ' },
+                    { text: 'ὅσοι', noteId: 'p3_n5' },
+                    { text: ' ' },
+                    { text: 'ἐπιτηδειότεροι', noteId: 'p3_n6' },
+                    { text: ' ἦσαν, ' },
+                    { text: 'ὅπως ... ἐπανέρχοιτο', noteId: 'p3_n7' },
+                    { text: ' (αὐτὸς εἰς τὴν πατρίδα ' },
+                    { text: 'ὡς τάχιστα', noteId: 'p3_n8' },
+                    { text: ').' }
+                ],
+                cleanSegments: [
+                    { text: '' },
+                    { text: 'Ὃς', noteId: 'p3_n1' },
+                    { text: ' ' },
+                    { text: 'ξενίζει', noteId: 'p3_n2' },
+                    { text: ' Ὀδυσσέα καὶ ' },
+                    { text: 'δίδωσιν', noteId: 'p3_n2' },
+                    { text: ' αὐτῷ ἀσκὸν βόειον, ' },
+                    { text: 'ἐν ᾧ', noteId: 'p3_n3' },
+                    { text: ' ' },
+                    { text: 'κατέδεε', noteId: 'p3_n4' },
+                    { text: ' τοὺς ἀνέμους· ὁ δὲ θεὸς τοὺς ἀνέμους ' },
+                    { text: 'ὑπεδείκνυ', noteId: 'p3_n4' },
+                    { text: ', ' },
+                    { text: 'ὅσοι', noteId: 'p3_n5' },
+                    { text: ' ' },
+                    { text: 'ἐπιτηδειότεροι', noteId: 'p3_n6' },
+                    { text: ' ἦσαν, ' },
+                    { text: 'ὅπως', noteId: 'p3_n7' },
+                    { text: ' αὐτὸς εἰς τὴν πατρίδα ' },
+                    { text: 'ὡς τάχιστα', noteId: 'p3_n8' },
+                    { text: ' ' },
+                    { text: 'ἐπανέρχοιτο', noteId: 'p3_n7' },
+                    { text: '.' }
+                ],
+                translation: 'Egli diede ospitalità ad Odisseo e gli donò un otre di pelle bovina, nel quale teneva rinchiusi i venti; il dio poi gli indicava tutti i venti che erano più favorevoli, affinché egli potesse ritornare in patria il più rapidamente possibile.',
+                notes: [
+                    {
+                        id: 'p3_n1',
+                        greek: 'Ὃς',
+                        category: 'Nesso relativo',
+                        paradigm: 'ὅς, ἥ, ὅ (in inizio di periodo)',
+                        morphology: 'Nominativo maschile singolare.',
+                        syntax: '<strong>Nesso relativo:</strong> il pronome relativo posto dopo pausa forte equivale a un dimostrativo/personale («costui, egli»), collegando strettamente il periodo al precedente.'
+                    },
+                    {
+                        id: 'p3_n2',
+                        greek: 'ξενίζει / δίδωσιν',
+                        category: 'Presente storico',
+                        paradigm: 'ξενίζω ("ospitare") / δίδωμι ("donare, dare")',
+                        morphology: 'Presenti indicativi attivi, 3ª persona singolare.',
+                        syntax: '<strong>Presenti storici:</strong> usati per rendere più vivida la narrazione, vanno tradotti in italiano con il passato remoto («diede ospitalità ... donò»).'
+                    },
+                    {
+                        id: 'p3_n3',
+                        greek: 'ἐν ᾧ',
+                        category: 'Proposizione relativa',
+                        paradigm: 'ἐν + ὅς, ἥ, ὅ',
+                        morphology: 'Dativo maschile singolare, riferito ad <em>ἀσκόν</em> («nel quale»).',
+                        syntax: 'Complemento di stato in luogo figurato che introduce la subordinata relativa propria.'
+                    },
+                    {
+                        id: 'p3_n4',
+                        greek: 'κατέδεε / ὑπεδείκνυ',
+                        category: 'Verbi (Imperfetti)',
+                        paradigm: 'καταδέω ("legare, rinchiudere") / ὑποδείκνυμι ("mostrare, indicare")',
+                        morphology: 'κατέδεε: imperfetto indicativo attivo non contratto, 3ª pers. sing.; ὑπεδείκνυ: imperfetto indicativo attivo atematico, 3ª pers. sing.',
+                        syntax: 'Esprimono rispettivamente un’azione durativa nel passato e il tempo storico da cui dipende la finale successiva.'
+                    },
+                    {
+                        id: 'p3_n5',
+                        greek: 'ὅσοι',
+                        category: 'Relativo correlativo',
+                        paradigm: 'ὅσος, -η, -ον ("quanto, tutto quello che")',
+                        morphology: 'Nominativo maschile plurale.',
+                        syntax: 'Pronome relativo quantitativo/indefinito («quanti, tutti quelli che»).'
+                    },
+                    {
+                        id: 'p3_n6',
+                        greek: 'ἐπιτηδειότεροι',
+                        category: 'Comparativo',
+                        paradigm: 'ἐπιτήδειος, -α, -ον ("favorevole, adatto")',
+                        morphology: 'Aggettivo di grado <strong>comparativo di maggioranza</strong> in <em>-τερος, -α, -ον</em> (nominativo maschile plurale).',
+                        syntax: 'Funzione di parte nominale insieme a <em>ἦσαν</em> («erano più favorevoli»).'
+                    },
+                    {
+                        id: 'p3_n7',
+                        greek: 'ὅπως ... ἐπανέρχοιτο',
+                        category: 'Ottativo obliquo (Finale)',
+                        paradigm: 'ἐπανέρχομαι ("ritornare indietro")',
+                        morphology: 'ἐπανέρχοιτο: presente ottativo medio-passivo, 3ª persona singolare.',
+                        syntax: '<strong>Subordinata finale</strong> introdotta da <em>ὅπως</em> (come <em>ἵνα, ὡς</em>) con <strong>ottativo obliquo</strong> perché dipende da un tempo storico (<em>ὑπεδείκνυ</em>).'
+                    },
+                    {
+                        id: 'p3_n8',
+                        greek: 'ὡς τάχιστα',
+                        category: 'Superlativo avverbiale',
+                        paradigm: 'ταχύς, ταχεῖα, ταχύ ("veloce, rapido")',
+                        morphology: 'ὡς + avverbio superlativo neutro plurale (<em>τάχιστα</em>).',
+                        syntax: 'Costrutto equivalente al latino <em>quam celerrime</em> («il più rapidamente possibile»).'
+                    }
+                ]
+            },
+            {
+                id: 4,
+                title: 'Periodo 4',
+                subtitle: 'Il sonno di Odisseo presso Itaca',
+                constructions: ['Presente storico', 'Genitivo assoluto', 'Participio congiunto'],
+                cleanSegments: [
+                    { text: 'Ὁ δὲ Ὀδυσσεὺς ' },
+                    { text: 'ἀνάγεται', noteId: 'p4_n1' },
+                    { text: ', ἀλλά, ' },
+                    { text: 'πλησίον Ἰθάκης ὑπάρχοντος ἤδη νεὼς', noteId: 'p4_n2' },
+                    { text: ', ' },
+                    { text: 'καμάτου ἡσσαόμενος', noteId: 'p4_n3' },
+                    { text: ' ' },
+                    { text: 'κοιμάεται', noteId: 'p4_n1' },
+                    { text: '.' }
+                ],
+                translation: 'Odisseo salpò, ma, quando la nave si trovava ormai vicino a Itaca, vinto dalla stanchezza, si addormentò.',
+                notes: [
+                    {
+                        id: 'p4_n1',
+                        greek: 'ἀνάγεται / κοιμάεται',
+                        category: 'Presente storico',
+                        paradigm: 'ἀνάγω (al medio: "salpare, prendere il largo") / κοιμάω (al medio: "addormentarsi")',
+                        morphology: 'Presenti indicativi medio-passivi, 3ª persona singolare (<em>κοιμάεται</em> è forma non contratta).',
+                        syntax: 'Presenti storici: <em>ἀνάγεται</em> è nella principale, <em>κοιμάεται</em> nella coordinata avversativa introdotta da <em>ἀλλά</em>.'
+                    },
+                    {
+                        id: 'p4_n2',
+                        greek: 'πλησίον Ἰθάκης ὑπάρχοντος ἤδη νεὼς',
+                        category: 'Genitivo assoluto',
+                        paradigm: 'ὑπάρχω ("essere, trovarsi") + ναῦς, νεώς ("nave")',
+                        morphology: 'ὑπάρχοντος: participio presente attivo, genitivo femminile singolare; νεώς: genitivo singolare della declinazione attica.',
+                        syntax: '<strong>Genitivo assoluto con valore temporale:</strong> costrutto sciolto da legami grammaticali con la reggente («trovandosi ormai la nave vicino a Itaca» = «quando la nave era ormai vicina a Itaca»). <em>πλησίον</em> regge il genitivo <em>Ἰθάκης</em>.'
+                    },
+                    {
+                        id: 'p4_n3',
+                        greek: 'καμάτου ἡσσαόμενος',
+                        category: 'Participio congiunto',
+                        paradigm: 'ἡσσάομαι ("essere vinto, sopraffatto") + κάματος, -ου ("fatica, stanchezza")',
+                        morphology: 'ἡσσαόμενος: participio presente medio-passivo, nominativo maschile singolare (forma non contratta).',
+                        syntax: '<strong>Participio congiunto con valore causale:</strong> concordato con il soggetto sottinteso <em>Ὀδυσσεύς</em> di <em>κοιμάεται</em>. Il verbo <em>ἡσσάομαι</em> regge il genitivo <em>καμάτου</em> («vinto dalla stanchezza»).'
+                    }
+                ]
+            },
+            {
+                id: 5,
+                title: 'Periodo 5',
+                subtitle: 'L’apertura dell’otre e la tempesta',
+                constructions: ['Participio congiunto', 'Proposizione infinitiva', 'Crasi'],
+                cleanSegments: [
+                    { text: 'Οἱ δὲ ἑταῖροι, ' },
+                    { text: 'νομίζοντες', noteId: 'p5_n1' },
+                    { text: ' ' },
+                    { text: 'πλεῖστον', noteId: 'p5_n2' },
+                    { text: ' χρυσὸν ἐν τῷ ἀσκῷ ' },
+                    { text: 'κομίζειν αὐτόν', noteId: 'p5_n3' },
+                    { text: ', ' },
+                    { text: 'λύοντες', noteId: 'p5_n4' },
+                    { text: ' τοὺς ἀνέμους ' },
+                    { text: 'ἐξαφίεσαν', noteId: 'p5_n5' },
+                    { text: '· καὶ πάλιν, ' },
+                    { text: 'ὅθεν', noteId: 'p5_n6' },
+                    { text: ' ' },
+                    { text: 'ἀπῇσαν', noteId: 'p5_n7' },
+                    { text: ', εἰς ' },
+                    { text: 'ταὐτὸν', noteId: 'p5_n8' },
+                    { text: ' τόπον παρεγίγνοντο, ' },
+                    { text: 'ὑπὸ τῶν πνευμάτων ἁρπαζόμενοι', noteId: 'p5_n9' },
+                    { text: '.' }
+                ],
+                translation: 'I compagni, credendo che egli trasportasse nell’otre moltissimo oro, liberando i venti li lasciarono andare; e così giungevano nuovamente nello stesso luogo da cui partivano, spinti dai venti.',
+                notes: [
+                    {
+                        id: 'p5_n1',
+                        greek: 'νομίζοντες',
+                        category: 'Participio congiunto',
+                        paradigm: 'νομίζω ("credere, ritenere")',
+                        morphology: 'Participio presente attivo, nominativo maschile plurale.',
+                        syntax: '<strong>Participio congiunto con valore causale</strong> concordato con il soggetto <em>Οἱ ἑταῖροι</em> («poiché credevano / credendo»). Regge l’infinitiva oggettiva <em>κομίζειν αὐτόν</em>.'
+                    },
+                    {
+                        id: 'p5_n2',
+                        greek: 'πλεῖστον',
+                        category: 'Superlativo',
+                        paradigm: 'πολύς, πολλή, πολύ ("molto")',
+                        morphology: 'Aggettivo di grado superlativo, accusativo maschile singolare.',
+                        syntax: 'Attributo di <em>χρυσόν</em> con valore di superlativo assoluto («moltissimo oro»).'
+                    },
+                    {
+                        id: 'p5_n3',
+                        greek: 'κομίζειν αὐτόν',
+                        category: 'Proposizione infinitiva',
+                        paradigm: 'κομίζω ("portare, trasportare") + αὐτός, -ή, -ό',
+                        morphology: 'κομίζειν: infinito presente attivo; αὐτόν: pronome personale di 3ª persona (accusativo maschile singolare).',
+                        syntax: '<strong>Proposizione infinitiva oggettiva</strong> retta da <em>νομίζοντες</em>: avendo soggetto diverso dalla reggente (Odisseo), il soggetto è espresso in accusativo (<em>αὐτόν</em>).'
+                    },
+                    {
+                        id: 'p5_n4',
+                        greek: 'λύοντες',
+                        category: 'Participio congiunto',
+                        paradigm: 'λύω ("sciogliere, slegare, aprire")',
+                        morphology: 'Participio presente attivo, nominativo maschile plurale.',
+                        syntax: '<strong>Participio congiunto con valore strumentale/modale</strong> («sciogliendo, aprendo»), concordato con <em>Οἱ ἑταῖροι</em>.'
+                    },
+                    {
+                        id: 'p5_n5',
+                        greek: 'ἐξαφίεσαν',
+                        category: 'Verbo',
+                        paradigm: 'ἐξαφίημι (ἐξ + ἀπό + ἵημι, "lasciar uscire, sprigionare")',
+                        morphology: 'Imperfetto indicativo attivo, 3ª persona plurale.',
+                        syntax: 'Predicato verbale della proposizione principale.'
+                    },
+                    {
+                        id: 'p5_n6',
+                        greek: 'ὅθεν',
+                        category: 'Avverbio relativo',
+                        paradigm: 'ὅθεν ("da dove, da cui")',
+                        morphology: 'Avverbio relativo di moto da luogo (corrispondente al latino <em>unde</em>).',
+                        syntax: 'Introduce una proposizione relativa propria con valore locativo (<em>ὅθεν ἀπῇσαν</em>).'
+                    },
+                    {
+                        id: 'p5_n7',
+                        greek: 'ἀπῇσαν',
+                        category: 'Verbo',
+                        paradigm: 'ἄπειμι (ἀπό + εἶμι, "andare via, partire")',
+                        morphology: 'Imperfetto indicativo attivo, 3ª persona plurale.',
+                        syntax: 'Predicato verbale della subordinata relativa locativa.'
+                    },
+                    {
+                        id: 'p5_n8',
+                        greek: 'ταὐτὸν',
+                        category: 'Crasi',
+                        paradigm: 'τὸ + αὐτόν → ταὐτόν ("il medesimo, lo stesso")',
+                        morphology: 'Accusativo maschile singolare dell’aggettivo determinativo <em>ὁ αὐτός</em> (corrispondente al latino <em>idem</em>).',
+                        syntax: '<strong>Crasi:</strong> fusione della vocale finale dell’articolo <em>τό</em> con la vocale iniziale di <em>αὐτόν</em>, segnalata dalla coronide (<em>᾽</em>).'
+                    },
+                    {
+                        id: 'p5_n9',
+                        greek: 'ὑπὸ τῶν πνευμάτων ἁρπαζόμενοι',
+                        category: 'Participio congiunto',
+                        paradigm: 'ἁρπάζω ("afferrare, trascinare via") + πνεῦμα, -ατος ("soffio, vento")',
+                        morphology: 'ἁρπαζόμενοι: participio presente medio-passivo, nominativo maschile plurale.',
+                        syntax: '<strong>Participio congiunto con valore causale/modale</strong> («spinti, trascinati»), seguito dal complemento d’agente/causa efficiente <em>ὑπὸ τῶν πνευμάτων</em>.'
+                    }
+                ]
+            },
+            {
+                id: 6,
+                title: 'Periodo 6',
+                subtitle: 'Il rifiuto di Eolo e la cacciata',
+                constructions: ['Participio congiunto', 'Proposizione infinitiva', 'Presente storico', 'Genitivo assoluto'],
+                cleanSegments: [
+                    { text: 'Ὀδυσσεὺς δὲ ' },
+                    { text: 'ἥκων', noteId: 'p6_n1' },
+                    { text: ' πρὸς Αἴολον ' },
+                    { text: 'ἐβούλετο', noteId: 'p6_n2' },
+                    { text: ' πομπῆς αὖθις ' },
+                    { text: 'τυγχάνειν', noteId: 'p6_n2' },
+                    { text: ', ' },
+                    { text: 'ὁ δὲ', noteId: 'p6_n3' },
+                    { text: ' ' },
+                    { text: 'αὐτὸν', noteId: 'p6_n4' },
+                    { text: ' ' },
+                    { text: 'ἐκβάλλει', noteId: 'p6_n5' },
+                    { text: ' τῆς ' },
+                    { text: 'αὑτοῦ', noteId: 'p6_n6' },
+                    { text: ' νήσου, ' },
+                    { text: 'λέγων', noteId: 'p6_n7' },
+                    { text: ', ' },
+                    { text: 'ἀντιπρασσόντων τῶν θεῶν', noteId: 'p6_n8' },
+                    { text: ', ' },
+                    { text: 'μὴ δύνασθαι', noteId: 'p6_n9' },
+                    { text: ' Ὀδυσσέα ' },
+                    { text: 'σώζειν', noteId: 'p6_n9' },
+                    { text: '.' }
+                ],
+                translation: 'Odisseo, dunque, giunto da Eolo, voleva ottenere nuovamente la spinta dei venti, ma egli lo scaccia dalla propria isola, dicendo che, poiché gli dèi gli erano ostili, non poteva salvare Odisseo.',
+                notes: [
+                    {
+                        id: 'p6_n1',
+                        greek: 'ἥκων',
+                        category: 'Participio congiunto',
+                        paradigm: 'ἥκω ("essere giunto, essere tornato")',
+                        morphology: 'Participio presente attivo, nominativo maschile singolare.',
+                        syntax: '<strong>Participio congiunto con valore temporale:</strong> il verbo <em>ἥκω</em> ha al presente valore perfettivo/risultativo («essendo giunto / una volta giunto»).'
+                    },
+                    {
+                        id: 'p6_n2',
+                        greek: 'ἐβούλετο ... τυγχάνειν',
+                        category: 'Reggenza & Infinitiva',
+                        paradigm: 'βούλομαι ("volere") + τυγχάνω ("ottenere, conseguire")',
+                        morphology: 'ἐβούλετο: imperfetto indicativo medio-passivo, 3ª pers. sing.; τυγχάνειν: infinito presente attivo.',
+                        syntax: '<em>ἐβούλετο</em> regge l’infinitiva <em>τυγχάνειν</em> (con medesimo soggetto). Il verbo <em>τυγχάνω</em> regge il <strong>genitivo partitivo</strong> <em>πομπῆς</em> («scorta, vento favorevole»).'
+                    },
+                    {
+                        id: 'p6_n3',
+                        greek: 'ὁ δὲ',
+                        category: 'Pronome personale/dimostrativo',
+                        paradigm: 'ὁ, ἡ, τό + δέ',
+                        morphology: 'Nominativo maschile singolare.',
+                        syntax: 'L’articolo seguito da <em>δέ</em> ad inizio proposizione assume valore di <strong>pronome personale/dimostrativo</strong> («ma egli, ma quello») e segnala il cambio di soggetto (Eolo).'
+                    },
+                    {
+                        id: 'p6_n4',
+                        greek: 'αὐτὸν',
+                        category: 'Pronome personale',
+                        paradigm: 'αὐτός, -ή, -ό',
+                        morphology: 'Accusativo maschile singolare.',
+                        syntax: 'Pronome personale di 3ª persona in funzione di complemento oggetto («lo», riferito a Odisseo).'
+                    },
+                    {
+                        id: 'p6_n5',
+                        greek: 'ἐκβάλλει',
+                        category: 'Presente storico',
+                        paradigm: 'ἐκβάλλω ("cacciar via, espellere")',
+                        morphology: 'Presente indicativo attivo, 3ª persona singolare.',
+                        syntax: 'Presente storico nella coordinata avversativa; regge il <strong>genitivo di allontanamento/separazione</strong> <em>τῆς ... νήσου</em> («dalla propria isola»).'
+                    },
+                    {
+                        id: 'p6_n6',
+                        greek: 'αὑτοῦ',
+                        category: 'Pronome riflessivo',
+                        paradigm: 'ἑαυτοῦ, -ῆς, -οῦ (contratto: αὑτοῦ, -ῆς, -οῦ)',
+                        morphology: 'Genitivo maschile singolare del pronome riflessivo di 3ª persona.',
+                        syntax: 'Posto in posizione attributiva tra articolo e sostantivo (<em>τῆς αὑτοῦ νήσου</em> = «della sua propria isola», riferito al soggetto Eolo).'
+                    },
+                    {
+                        id: 'p6_n7',
+                        greek: 'λέγων',
+                        category: 'Participio congiunto',
+                        paradigm: 'λέγω ("dire")',
+                        morphology: 'Participio presente attivo, nominativo maschile singolare.',
+                        syntax: '<strong>Participio congiunto con valore modale/strumentale</strong> («dicendo»), concordato con <em>ὁ δέ</em>. Regge l’infinitiva dichiarativa <em>μὴ δύνασθαι</em>.'
+                    },
+                    {
+                        id: 'p6_n8',
+                        greek: 'ἀντιπρασσόντων τῶν θεῶν',
+                        category: 'Genitivo assoluto',
+                        paradigm: 'ἀντιπράσσω ("agire contro, ostacolare, essere ostile")',
+                        morphology: 'ἀντιπρασσόντων: participio presente attivo, genitivo maschile plurale, concordato con il soggetto <em>τῶν θεῶν</em>.',
+                        syntax: '<strong>Genitivo assoluto con valore causale:</strong> «poiché gli dèi gli erano ostili / agivano contro di lui».'
+                    },
+                    {
+                        id: 'p6_n9',
+                        greek: 'μὴ δύνασθαι ... σώζειν',
+                        category: 'Proposizione infinitiva',
+                        paradigm: 'δύναμαι ("potere") + σῴζω / σώζω ("salvare")',
+                        morphology: 'δύνασθαι: infinito presente medio-passivo; σώζειν: infinito presente attivo.',
+                        syntax: '<strong>Subordinata infinitiva</strong> retta da <em>λέγων</em> (con negazione <em>μή</em> tipica dei modi indefiniti) + infinito complementare <em>σώζειν</em> retto dal verbo servile <em>δύνασθαι</em>.'
+                    }
+                ]
+            }
+        ];
+
+        // Stato globale dell'app mobile-first
+        let state = {
+            fontSize: 'md', // 'sm' | 'md' | 'lg'
+            reviewMode: false, // Nasconde tutte le traduzioni per l'auto-verifica
+            revealedPeriods: {}, // Traccia quali traduzioni sono state svelate singolarmente in modalità ripasso
+            highlightsEnabled: true,
+            selectedPeriodFilter: 'all', // 'all' | 1..6
+            selectedConstruction: null, // Stringa costrutto sintattico o null
+            activeNoteId: null
+        };
+
+        /**
+         * CONFIGURAZIONE REGISTRO ACCESSI E GOOGLE SHEETS WEBHOOK (OPZIONALE)
+         */
+        const ACCESS_STORAGE_KEY = 'eolo_odisseo_access_logs_v1';
+        const CURRENT_SESSION_KEY = 'eolo_odisseo_current_session_v1';
+
+        // Opzionale: inserisci qui l'URL di una Web App Google Apps Script per centralizzare su Google Fogli online
+        const GOOGLE_SHEETS_WEBHOOK_URL = 'https://script.google.com/a/macros/liceocuneo.it/s/AKfycbwBpc-4V_v3p0AhuBnUgZKzbo-JUV84dzy8gQsl3S0KM4nLCliXiOIa3zjGG_TybwAb/exec';
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderConstructionPills();
+            renderPeriodFilterButtons();
+            renderPeriods();
+            initAccessTracker();
+        });
+
+        function getAccessLogs() {
+            try {
+                return JSON.parse(localStorage.getItem(ACCESS_STORAGE_KEY)) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveAccessLogs(logs) {
+            try {
+                localStorage.setItem(ACCESS_STORAGE_KEY, JSON.stringify(logs));
+            } catch (e) {
+                // Gestione fallback in caso di restrizioni storage
+            }
+            updateAccessBadge();
+        }
+
+        function updateAccessBadge() {
+            const logs = getAccessLogs();
+            const badge = document.getElementById('access-count-badge');
+            if (badge) badge.textContent = logs.length;
+        }
+
+        function initAccessTracker() {
+            updateAccessBadge();
+            let activeSession = null;
+            try {
+                activeSession = sessionStorage.getItem(CURRENT_SESSION_KEY);
+            } catch (e) {}
+
+            if (!activeSession) {
+                openAccessGate();
+            } else {
+                const user = JSON.parse(activeSession);
+                updateCurrentUserBanner(user);
+            }
+        }
+
+        function openAccessGate() {
+            const gate = document.getElementById('access-gate-modal');
+            gate.classList.remove('hidden');
+            gate.classList.add('flex');
+            setTimeout(() => document.getElementById('input-nome')?.focus(), 100);
+        }
+
+        function closeAccessGate() {
+            const gate = document.getElementById('access-gate-modal');
+            gate.classList.add('hidden');
+            gate.classList.remove('flex');
+        }
+
+        function handleAccessSubmit(event) {
+            event.preventDefault();
+            const nome = document.getElementById('input-nome').value.trim();
+            const cognome = document.getElementById('input-cognome').value.trim();
+            if (!nome || !cognome) return;
+
+            const now = new Date();
+            const dataStr = now.toISOString().split('T')[0]; // YYYY-MM-DD
+            const oraStr = now.toTimeString().split(' ')[0];  // HH:MM:SS
+
+            const logs = getAccessLogs();
+            const entry = {
+                id: logs.length + 1,
+                nome: nome,
+                cognome: cognome,
+                nomeCompleto: `${nome} ${cognome}`,
+                data: dataStr,
+                ora: oraStr,
+                pagina: document.title
+            };
+
+            logs.push(entry);
+            saveAccessLogs(logs);
+            try {
+                sessionStorage.setItem(CURRENT_SESSION_KEY, JSON.stringify(entry));
+            } catch (e) {}
+            updateCurrentUserBanner(entry);
+
+            // Invio opzionale a endpoint remoto (es. Google Apps Script) se configurato
+            if (GOOGLE_SHEETS_WEBHOOK_URL) {
+                fetch(GOOGLE_SHEETS_WEBHOOK_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(entry)
+                }).catch(() => {});
+            }
+
+            document.getElementById('access-login-form').reset();
+            closeAccessGate();
+            showToast(`Accesso registrato: ${nome} ${cognome}`);
+        }
+
+        function updateCurrentUserBanner(user) {
+            const banner = document.getElementById('current-user-banner');
+            if (banner && user) {
+                banner.textContent = `Utente corrente: ${user.nome} ${user.cognome} (accesso alle ${user.ora})`;
+            }
+        }
+
+        function openAccessModal() {
+            cancelClearConfirmation();
+            renderAccessTable();
+            const modal = document.getElementById('access-log-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAccessModal() {
+            const modal = document.getElementById('access-log-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchUserPrompt() {
+            closeAccessModal();
+            openAccessGate();
+        }
+
+        function renderAccessTable() {
+            const logs = getAccessLogs();
+            const tbody = document.getElementById('access-log-tbody');
+            if (logs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-stone-500">Nessun accesso registrato finora.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = logs.map((item, idx) => `
+                <tr class="${idx % 2 === 1 ? 'bg-[#faf6ee]' : 'bg-white'}">
+                    <td class="py-2 px-3 font-semibold text-stone-600">${item.id}</td>
+                    <td class="py-2 px-3 font-medium text-stone-900">${escapeHtml(item.nome)}</td>
+                    <td class="py-2 px-3 font-medium text-stone-900">${escapeHtml(item.cognome)}</td>
+                    <td class="py-2 px-3 text-stone-700">${item.data}</td>
+                    <td class="py-2 px-3 text-stone-700">${item.ora}</td>
+                </tr>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function exportAccessLogToExcel() {
+            const logs = getAccessLogs();
+            if (logs.length === 0) {
+                showToast('Nessun accesso da esportare');
+                return;
+            }
+
+            const rows = logs.map(item => ({
+                'ID Accesso': item.id,
+                'Nome': item.nome,
+                'Cognome': item.cognome,
+                'Nome Completo': `${item.nome} ${item.cognome}`,
+                'Data': item.data,
+                'Ora': item.ora,
+                'Pagina / Risorsa': item.pagina || 'Eolo e Odisseo'
+            }));
+
+            if (typeof XLSX !== 'undefined') {
+                const worksheet = XLSX.utils.json_to_sheet(rows);
+                worksheet['!cols'] = [
+                    { wch: 12 }, { wch: 18 }, { wch: 20 }, { wch: 26 }, { wch: 14 }, { wch: 12 }, { wch: 36 }
+                ];
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, 'Registro Accessi');
+                XLSX.writeFile(workbook, 'registro_accessi_sito.xlsx');
+                showToast('File Excel (.xlsx) scaricato!');
+            } else {
+                // Fallback CSV compatibile con Excel se offline
+                const headers = Object.keys(rows[0]).join(';');
+                const csvBody = rows.map(r => Object.values(r).map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+                const blob = new Blob(['\uFEFF' + headers + '\n' + csvBody], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'registro_accessi_sito.csv';
+                link.click();
+                showToast('Registro scaricato in formato CSV per Excel!');
+            }
+        }
+
+        function askClearConfirmation() {
+            document.getElementById('btn-clear-init').classList.add('hidden');
+            const group = document.getElementById('btn-clear-confirm-group');
+            group.classList.remove('hidden');
+            group.classList.add('flex');
+        }
+
+        function cancelClearConfirmation() {
+            const initBtn = document.getElementById('btn-clear-init');
+            const group = document.getElementById('btn-clear-confirm-group');
+            if (initBtn) initBtn.classList.remove('hidden');
+            if (group) {
+                group.classList.add('hidden');
+                group.classList.remove('flex');
+            }
+        }
+
+        function clearAccessLogsConfirmed() {
+            try {
+                localStorage.removeItem(ACCESS_STORAGE_KEY);
+                sessionStorage.removeItem(CURRENT_SESSION_KEY);
+            } catch (e) {}
+            cancelClearConfirmation();
+            updateAccessBadge();
+            renderAccessTable();
+            document.getElementById('current-user-banner').textContent = 'Nessun utente attivo';
+            showToast('Registro svuotato');
+        }
+
+        /**
+         * CONTROLLO DIMENSIONE TESTO (PICCOLO / MEDIO / GRANDE)
+         */
+        function setFontSize(size) {
+            state.fontSize = size;
+            document.body.classList.remove('font-scale-sm', 'font-scale-md', 'font-scale-lg');
+            document.body.classList.add(`font-scale-${size}`);
+
+            ['sm', 'md', 'lg'].forEach(s => {
+                const btn = document.getElementById(`btn-font-${s}`);
+                if (s === size) {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-stone-900 shadow-sm transition-all';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition-all';
+                }
+            });
+        }
+
+        /**
+         * MODALITÀ RIPASSO / AUTO-VERIFICA (NASCONDE/MOSTRA LE TRADUZIONI)
+         */
+        function toggleReviewMode() {
+            state.reviewMode = !state.reviewMode;
+            state.revealedPeriods = {};
+
+            const btn = document.getElementById('btn-toggle-review');
+            const label = document.getElementById('label-review-mode');
+            const eyeOpen = document.getElementById('icon-eye-open');
+            const eyeClosed = document.getElementById('icon-eye-closed');
+
+            if (state.reviewMode) {
+                btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 shrink-0 bg-[#9a3412] text-amber-50 border-[#7c2d12] shadow-sm';
+                label.textContent = 'Modalità Ripasso: ON';
+                eyeOpen.classList.add('hidden');
+                eyeClosed.classList.remove('hidden');
+            } else {
+                btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 shrink-0 bg-white text-stone-800 border-stone-300 hover:bg-amber-50';
+                label.textContent = 'Modalità Ripasso: OFF';
+                eyeOpen.classList.remove('hidden');
+                eyeClosed.classList.add('hidden');
+            }
+
+            renderPeriods();
+        }
+
+        function toggleSingleTranslationReveal(periodId) {
+            state.revealedPeriods[periodId] = !state.revealedPeriods[periodId];
+            renderPeriods();
+        }
+
+        /**
+         * EVIDENZIAZIONE TERMINI ANNOTATI NEL TESTO GRECO
+         */
+        function toggleHighlights() {
+            state.highlightsEnabled = !state.highlightsEnabled;
+            const btn = document.getElementById('btn-toggle-highlights');
+            const label = document.getElementById('label-highlights');
+
+            if (state.highlightsEnabled) {
+                document.body.classList.add('highlights-enabled');
+                btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 shrink-0 bg-amber-100/80 text-amber-950 border-amber-300';
+                label.textContent = 'Note nel testo: ON';
+            } else {
+                document.body.classList.remove('highlights-enabled');
+                btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 shrink-0 bg-white text-stone-600 border-stone-300';
+                label.textContent = 'Note nel testo: OFF';
+            }
+        }
+
+        /**
+         * INDICE COSTRUZIONI SINTATTICHE CHIAVE
+         */
+        function toggleConstructionsDrawer(forceState) {
+            const drawer = document.getElementById('constructions-drawer');
+            const isHidden = drawer.classList.contains('hidden');
+            const show = typeof forceState === 'boolean' ? forceState : isHidden;
+
+            if (show) {
+                drawer.classList.remove('hidden');
+            } else {
+                drawer.classList.add('hidden');
+            }
+        }
+
+        function renderConstructionPills() {
+            const allConstructions = Array.from(
+                new Set(periodsData.flatMap(p => p.constructions))
+            );
+            const container = document.getElementById('constructions-pills');
+            container.innerHTML = allConstructions.map(c => {
+                const isSelected = state.selectedConstruction === c;
+                return `
+                    <button 
+                        onclick="selectConstructionFilter('${c.replace(/'/g, "\\'")}')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                            isSelected 
+                            ? 'bg-[#1e3a8a] text-white border-[#1e3a8a] shadow-sm' 
+                            : 'bg-white text-[#1e3a8a] border-blue-200 hover:bg-blue-100/70'
+                        }"
+                    >
+                        ${c}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectConstructionFilter(construction) {
+            if (state.selectedConstruction === construction) {
+                state.selectedConstruction = null;
+            } else {
+                state.selectedConstruction = construction;
+                state.selectedPeriodFilter = 'all';
+            }
+            renderConstructionPills();
+            renderPeriodFilterButtons();
+            renderPeriods();
+        }
+
+        /**
+         * FILTRO PERIODI (TUTTI O SINGOLO 1-6)
+         */
+        function renderPeriodFilterButtons() {
+            const btnAll = document.getElementById('filter-period-all');
+            if (state.selectedPeriodFilter === 'all' && !state.selectedConstruction) {
+                btnAll.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all bg-[#9a3412] text-amber-50 shadow-sm';
+            } else {
+                btnAll.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-white text-stone-700 border border-stone-300 hover:bg-amber-50';
+            }
+
+            const container = document.getElementById('period-filter-buttons');
+            container.innerHTML = periodsData.map(p => {
+                const isActive = state.selectedPeriodFilter === p.id;
+                return `
+                    <button 
+                        onclick="setPeriodFilter(${p.id})"
+                        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border ${
+                            isActive 
+                            ? 'bg-[#9a3412] text-amber-50 border-[#7c2d12] shadow-sm' 
+                            : 'bg-white text-stone-700 border-stone-300 hover:bg-amber-50'
+                        }"
+                    >
+                        Periodo ${p.id}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setPeriodFilter(filterVal) {
+            state.selectedPeriodFilter = filterVal;
+            state.selectedConstruction = null;
+            renderConstructionPills();
+            renderPeriodFilterButtons();
+            renderPeriods();
+        }
+
+        function resetAllFilters() {
+            state.selectedPeriodFilter = 'all';
+            state.selectedConstruction = null;
+            renderConstructionPills();
+            renderPeriodFilterButtons();
+            renderPeriods();
+        }
+
+        /**
+         * RENDERING DELLE SCHEDE PERIODO (TESTO GRECO + TRADUZIONE PARALLELA + NOTE)
+         */
+        function renderPeriods() {
+            const container = document.getElementById('periods-container');
+            const filterBanner = document.getElementById('active-filter-banner');
+            const filterText = document.getElementById('active-filter-text');
+
+            let filteredPeriods = periodsData;
+
+            if (state.selectedPeriodFilter !== 'all') {
+                filteredPeriods = periodsData.filter(p => p.id === state.selectedPeriodFilter);
+                filterBanner.classList.remove('hidden');
+                filterText.textContent = `Visualizzazione singola: Periodo ${state.selectedPeriodFilter} di ${periodsData.length}`;
+            } else if (state.selectedConstruction) {
+                filteredPeriods = periodsData.filter(p => p.constructions.includes(state.selectedConstruction));
+                filterBanner.classList.remove('hidden');
+                filterText.textContent = `Filtro costrutto: "${state.selectedConstruction}" (${filteredPeriods.length} ${filteredPeriods.length === 1 ? 'periodo' : 'periodi'})`;
+            } else {
+                filterBanner.classList.add('hidden');
+            }
+
+            container.innerHTML = filteredPeriods.map(period => {
+                const segs = period.cleanSegments || period.segments;
+                const greekHTML = segs.map(seg => {
+                    if (!seg.noteId) return seg.text;
+                    const isActive = state.activeNoteId === seg.noteId;
+                    return `<span 
+                        data-note-id="${seg.noteId}"
+                        onclick="openGrammarNote(${period.id}, '${seg.noteId}')"
+                        class="annotated-token ${isActive ? 'token-active' : ''}"
+                        title="Tocca per l'analisi grammaticale"
+                    >${seg.text}</span>`;
+                }).join('');
+
+                const isBlurred = state.reviewMode && !state.revealedPeriods[period.id];
+
+                return `
+                    <article id="period-card-${period.id}" class="bg-[#fffdf9] rounded-2xl border border-stone-200/95 shadow-sm overflow-hidden transition-all">
+                        
+                        <!-- Intestazione Scheda Periodo -->
+                        <div class="px-4 sm:px-5 py-3 bg-[#f6f0e4] border-b border-stone-200/80 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-[#9a3412] text-amber-50 text-xs font-bold tracking-wide">
+                                    ${period.title}
+                                </span>
+                                <h2 class="text-xs sm:text-sm font-bold text-stone-800">${period.subtitle}</h2>
+                            </div>
+
+                            <!-- Azioni Rapide Periodo: Copia testo -->
+                            <div class="flex items-center gap-1.5">
+                                <button 
+                                    onclick="copyPeriod(${period.id})"
+                                    class="px-2.5 py-1 rounded-lg bg-white/90 hover:bg-white text-stone-700 border border-stone-300/80 text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                                    title="Copia testo greco e traduzione"
+                                >
+                                    <svg class="w-3.5 h-3.5 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                    <span>Copia</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Corpo Parallelo: Impilato su mobile (1 colonna), Affiancato su desktop/tablet (2 colonne) -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-stone-200/80">
+                            
+                            <!-- Colonna 1: Testo Greco Politonico -->
+                            <div class="p-4 sm:p-5">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Testo Greco</span>
+                                    <span class="text-[10px] text-amber-800/80 font-medium">${period.notes.length} note cliccabili</span>
+                                </div>
+                                <p class="greek-text text-stone-900">
+                                    ${greekHTML}
+                                </p>
+                            </div>
+
+                            <!-- Colonna 2: Traduzione Italiana con pulsante auto-verifica -->
+                            <div class="p-4 sm:p-5 bg-[#fcfaf5] flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#1e3a8a]/80">Traduzione Italiana</span>
+                                        ${state.reviewMode ? `
+                                            <button 
+                                                onclick="toggleSingleTranslationReveal(${period.id})"
+                                                class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 hover:bg-amber-200 transition-colors"
+                                            >
+                                                ${isBlurred ? '👁 Rivela traduzione' : 'Nascondi'}
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                    <div 
+                                        ${isBlurred ? `onclick="toggleSingleTranslationReveal(${period.id})"` : ''}
+                                        class="ita-text text-stone-800 ${isBlurred ? 'translation-blurred cursor-pointer' : 'translation-revealed'}"
+                                        title="${isBlurred ? 'Tocca per rivelare la traduzione' : ''}"
+                                    >
+                                        ${period.translation}
+                                    </div>
+                                </div>
+
+                                <!-- Tag costrutti sintattici del periodo -->
+                                <div class="mt-3 pt-2.5 border-t border-stone-200/70 flex flex-wrap gap-1.5">
+                                    ${period.constructions.map(c => `
+                                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1e3a8a] border border-blue-200/80">
+                                            ${c}
+                                        </span>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Sezione Note Grammaticali e Sintattiche Espandibile -->
+                        <details class="group border-t border-stone-200/80 bg-[#f9f5ec]">
+                            <summary class="px-4 sm:px-5 py-3 cursor-pointer list-none flex items-center justify-between text-xs font-bold text-stone-700 hover:text-stone-950 select-none">
+                                <span class="flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-[#9a3412]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                    Note grammaticali e sintattiche (${period.notes.length})
+                                </span>
+                                <span class="text-stone-500 group-open:rotate-180 transition-transform duration-200">▼</span>
+                            </summary>
+                            <div class="px-4 sm:px-5 pb-4 pt-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                ${period.notes.map(note => `
+                                    <div 
+                                        onclick="openGrammarNote(${period.id}, '${note.id}')"
+                                        class="cursor-pointer bg-white p-3 rounded-xl border border-stone-200/90 hover:border-[#9a3412] shadow-sm transition-all"
+                                    >
+                                        <div class="flex items-center justify-between gap-2 mb-1">
+                                            <span class="greek-text font-bold text-base text-[#9a3412]">${note.greek}</span>
+                                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-100 text-stone-700">${note.category}</span>
+                                        </div>
+                                        <p class="text-xs text-stone-700 leading-relaxed line-clamp-2">${note.syntax}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </details>
+
+                    </article>
+                `;
+            }).join('');
+        }
+
+        /**
+         * APERTURA E CHIUSURA DEL BOTTOM-SHEET GRAMMATICALE
+         */
+        function openGrammarNote(periodId, noteId) {
+            const period = periodsData.find(p => p.id === periodId);
+            if (!period) return;
+            const note = period.notes.find(n => n.id === noteId);
+            if (!note) return;
+
+            state.activeNoteId = noteId;
+            renderPeriods();
+
+            document.getElementById('sheet-period-badge').textContent = period.title;
+            document.getElementById('sheet-category-badge').textContent = note.category;
+
+            const body = document.getElementById('grammar-sheet-body');
+            body.innerHTML = `
+                <!-- Termine greco in evidenza -->
+                <div class="p-3.5 rounded-2xl bg-[#f8f3e8] border border-amber-300/80">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-stone-500 block mb-0.5">Termine / Sintagma</span>
+                    <p class="greek-text text-2xl font-bold text-[#9a3412]">${note.greek}</p>
+                    <p class="text-xs font-medium text-stone-700 mt-1"><span class="text-stone-500">Lemma / Paradigma:</span> <span class="greek-text text-sm font-semibold text-stone-900">${note.paradigm}</span></p>
+                </div>
+
+                <!-- Analisi Morfologica -->
+                <div class="space-y-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">Analisi Morfologica</span>
+                    <p class="text-sm text-stone-800 bg-white p-3 rounded-xl border border-stone-200/90 leading-relaxed">
+                        ${note.morphology}
+                    </p>
+                </div>
+
+                <!-- Funzione Sintattica e Note -->
+                <div class="space-y-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">Funzione Sintattica e Stilistica</span>
+                    <p class="text-sm text-stone-800 bg-white p-3 rounded-xl border border-stone-200/90 leading-relaxed">
+                        ${note.syntax}
+                    </p>
+                </div>
+
+                <!-- Navigazione rapida tra le note dello stesso periodo -->
+                <div class="pt-2 border-t border-stone-200">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 block mb-2">Altre note nel ${period.title}</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${period.notes.map(n => `
+                            <button 
+                                onclick="openGrammarNote(${period.id}, '${n.id}')"
+                                class="greek-text text-sm px-2.5 py-1 rounded-lg border transition-all ${
+                                    n.id === note.id 
+                                    ? 'bg-[#9a3412] text-amber-50 border-[#7c2d12] font-bold' 
+                                    : 'bg-stone-100 text-stone-800 border-stone-300 hover:bg-amber-50'
+                                }"
+                            >
+                                ${n.greek}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('grammar-sheet-backdrop').classList.remove('hidden');
+            const sheet = document.getElementById('grammar-sheet');
+            sheet.classList.remove('hidden');
+            sheet.classList.add('flex');
+        }
+
+        function closeGrammarSheet() {
+            state.activeNoteId = null;
+            renderPeriods();
+            document.getElementById('grammar-sheet-backdrop').classList.add('hidden');
+            const sheet = document.getElementById('grammar-sheet');
+            sheet.classList.add('hidden');
+            sheet.classList.remove('flex');
+        }
+
+        /**
+         * FUNZIONI DI COPIA NEGLI APPUNTI (COMPATIBILI CON IFRAME / MOBILE)
+         */
+        function getPlainGreekText(period) {
+            const segs = period.cleanSegments || period.segments;
+            return segs.map(s => s.text).join('');
+        }
+
+        function copyPeriod(periodId) {
+            const period = periodsData.find(p => p.id === periodId);
+            if (!period) return;
+            const textToCopy = `${period.title} (${period.subtitle})\n${getPlainGreekText(period)}\nTraduzione: ${period.translation}`;
+            copyToClipboard(textToCopy, `${period.title} copiato negli appunti!`);
+        }
+
+        function copyFullTextAndTranslation() {
+            const fullGreek = periodsData.map(p => getPlainGreekText(p)).join(' ');
+            const fullIta = periodsData.map(p => p.translation).join(' ');
+            const combined = `EOLO E ODISSEO\n\nTESTO GRECO:\n${fullGreek}\n\nTRADUZIONE ITALIANA:\n${fullIta}`;
+            copyToClipboard(combined, 'Intero brano e traduzione copiati!');
+        }
+
+        function copyToClipboard(text, message) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(message);
+            } catch (err) {
+                showToast('Impossibile copiare il testo');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-notification');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+    </script>
+</body>
+</html>
