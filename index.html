@@ -751,7 +751,7 @@
         const CURRENT_SESSION_KEY = 'eolo_odisseo_current_session_v1';
 
         // URL della Web App Google Apps Script collegata al tuo Foglio Google
-        const GOOGLE_SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzqSfERtZNcJyx-cnufutMuV1bM0Wxza0imwKRBNyByFvr1tbizbaC_jnOEfo6DwOWs/exec';
+        const GOOGLE_SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxOXPluuEKZ9OifGLMbg_dy_Fnmi-OAxPovxLvhYengV0KlyFzL_OpXb0u6aopQIe9L/exec';
 
         window.addEventListener('DOMContentLoaded', () => {
             renderConstructionPills();
@@ -832,9 +832,8 @@
                 fetch(GOOGLE_SHEETS_WEBHOOK_URL, {
                     method: 'POST',
                     mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(entry)
-                }).catch(() => {});
+                }).catch((err) => console.error('Errore invio:', err));
             }
 
             document.getElementById('access-login-form').reset();
