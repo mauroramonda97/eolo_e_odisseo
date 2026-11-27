@@ -812,13 +812,13 @@
         };
 
         /**
-         * CONFIGURAZIONE REGISTRO ACCESSI E GOOGLE SHEETS WEBHOOK (OPZIONALE)
+         * CONFIGURAZIONE REGISTRO ACCESSI E GOOGLE SHEETS WEBHOOK
          */
         const ACCESS_STORAGE_KEY = 'eolo_odisseo_access_logs_v1';
         const CURRENT_SESSION_KEY = 'eolo_odisseo_current_session_v1';
 
-        // Opzionale: inserisci qui l'URL di una Web App Google Apps Script per centralizzare su Google Fogli online
-        const GOOGLE_SHEETS_WEBHOOK_URL = 'https://script.google.com/a/macros/liceocuneo.it/s/AKfycbwBpc-4V_v3p0AhuBnUgZKzbo-JUV84dzy8gQsl3S0KM4nLCliXiOIa3zjGG_TybwAb/exec';
+        // URL della Web App Google Apps Script collegata al tuo Foglio Google
+        const GOOGLE_SHEETS_WEBHOOK_URL = 'https://script.google.com/a/macros/liceocuneo.it/s/AKfycbwIIGmmOvDC5_49z7yclLfpQ2BmUL6eMoNMpgve69BX56Vym4FqLIfWniOVkRpOLFbV/exec';
 
         window.addEventListener('DOMContentLoaded', () => {
             renderConstructionPills();
@@ -906,12 +906,12 @@
             } catch (e) {}
             updateCurrentUserBanner(entry);
 
-            // Invio opzionale a endpoint remoto (es. Google Apps Script) se configurato
+            // Invio al Foglio Google tramite Web App Google Apps Script
             if (GOOGLE_SHEETS_WEBHOOK_URL) {
                 fetch(GOOGLE_SHEETS_WEBHOOK_URL, {
                     method: 'POST',
                     mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(entry)
                 }).catch(() => {});
             }
